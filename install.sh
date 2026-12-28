@@ -55,6 +55,19 @@ report() {
 }
 [ "$1" = report ] && { report; exit 0; }
 [ "$(id -u)" = 0 ] || { echo "run this as root on the TV"; exit 1; }
+# On webOS 26, install the panel separately instead of replacing LG's app.
+if [ -d "$LGMENU" ]; then
+  case "${1:-on}" in
+    on|menu|all|no-glasshouse|status|off|remove)
+      [ -f "$HERE/webos5/install.sh" ] || { echo "standalone installer missing"; exit 1; }
+      if { [ -f "$ROOT/state/parts" ] && [ "$(cat "$ROOT/state/parts")" != panel ]; } ||
+         grep -q " $LGMENU " /proc/mounts; then
+        echo "Remove the original Quick Menu installation before installing this fork."
+        exit 1
+      fi
+      exec sh "$HERE/webos5/install.sh" "$@" ;;
+  esac
+fi
 # Older TVs: LG's menu is part of the system there and not an app, so it is not replaced. The menu is added next to it: see webos5/.
 if [ ! -d $LGMENU ] && [ -d /usr/lib/qt5/qml/QuickSettings ] && [ -f "$HERE/webos5/install.sh" ]; then
   case "$1" in

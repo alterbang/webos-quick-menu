@@ -25,7 +25,7 @@
   }
   function install(what) {
     return function () {
-      work("sh '" + DIR + "/install.sh' " + what, function (ok, out, err) { return ok && tv.parts && !(/menu/.test(tv.parts) && /^off/.test(tv.menu)) ? W.done : failure(out, err); });
+      work("sh '" + DIR + "/install.sh' " + what, function (ok, out, err) { return ok && tv.parts && !(/^off/.test(tv.menu)) ? W.standaloneDone : failure(out, err); });
     };
   }
   // Runs one command, looks at the TV again, and says how it went.
@@ -46,16 +46,15 @@
     if (!tv.root) return [report];
     if (!tv.fits) return [{ name: W.guide, text: W.unfitText, press: openGuide }, report];
     if (!tv.parts) return [
-      { name: W.full, text: tv.glasshouse ? W.fullText + W.safe : W.needs, off: !tv.glasshouse, press: install('all') },
-      { name: W.alone, text: W.aloneText + W.safe, press: install('no-glasshouse') },
+      { name: W.standalone, text: W.standaloneText, press: install('menu') },
       report
     ];
     return [
       { name: W.logos, text: W.logosText, press: openPage },
-      { name: W.update, text: W.updateText + '\n\n' + tv.version + ' → ' + tv.mine, off: tv.version === tv.mine, press: install(tv.parts) },
-      { name: W.remove, text: W.removeText, press: function () {
+      { name: W.update, text: W.updateText + '\n\n' + tv.version + ' → ' + tv.mine, off: tv.version === tv.mine, press: install('menu') },
+      { name: W.remove, text: W.standaloneRemoveText, press: function () {
         if (!sure) { sure = true; return say(W.sure); }
-        work('sh ' + HOME + ' remove', function (ok, out, err) { return tv.parts ? failure(out, err) : W.removed; });
+        work('sh ' + HOME + ' remove', function (ok, out, err) { return tv.parts ? failure(out, err) : W.standaloneRemoved; });
       } },
       report
     ];

@@ -1,4 +1,4 @@
-/* Older TVs only. A web app that is not part of the system is refused by LG's settings service, so the page asks
+/* A web app that is not part of the system is refused by LG's settings service, so the page asks
    this small root service instead, over loopback. It only passes calls to the services the menu uses,
    and writes the one file with what the menu remembers.
    usage: node bridge.js <token-file> <memory-file>   (listens on 127.0.0.1:1843) */
@@ -7,7 +7,8 @@ var http = require('http'), fs = require('fs'), spawn = require('child_process')
 var TOKEN = fs.readFileSync(process.argv[2], 'utf8').trim(), PORT = 1843, MEMORY = process.argv[3], START = 'window.MENU_MEMORY = ';
 var ALLOWED = ['com.webos.settingsservice', 'com.webos.applicationManager', 'com.webos.service.connectionmanager', 'com.webos.service.wifi',
   'com.webos.service.btaudiosrc', 'com.webos.service.eim', 'com.webos.service.tvpower', 'com.webos.service.oledepl',
-  'com.webos.service.panelcontroller', 'com.webos.service.tv.systemproperty', 'com.webos.service.tvReservationAgent'];
+  'com.webos.service.panelcontroller', 'com.webos.service.tv.systemproperty', 'com.webos.service.tvReservationAgent',
+  'com.webos.service.videooutput', 'com.webos.service.utp.extinputs'];
 
 function allowed(uri) {
   var m = /^luna:\/\/([A-Za-z0-9.]+)\/[A-Za-z0-9\/]+$/.exec(uri);

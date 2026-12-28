@@ -5,7 +5,7 @@
   var pending = new Set();   // a bridge without a reference is collected before it answers
   var SETTINGS = 'com.webos.settingsservice/', APPS = 'com.webos.applicationManager/';
   if (!Bridge) document.write('<script src="demo.js"><\/script>');
-  // Older TVs: LG's settings service refuses a page that is not part of the system, so mine/bridge.js names a root
+  // LG's settings service refuses a page that is not part of the system, so mine/bridge.js names a root
   // service on loopback (webos5/bridge.js) that makes the call instead.
   var Via = root.QM_BRIDGE;
   // One JSON answer at a time out of a stream: LG prints some answers over several lines.

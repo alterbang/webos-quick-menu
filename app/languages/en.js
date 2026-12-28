@@ -88,6 +88,8 @@ TEXTS.en = {
   signal: { sdr: 'SDR', hdr: 'HDR', dolbyHdr: 'Dolby Vision', technicolorHdr: 'HDR' }, home: 'Home', min: ' min',
   // The app that installs the menu
   installer: {
+    standalone: 'Install Quick Menu', standaloneText: 'Installs Quick Menu as a separate app. LG Settings and remote buttons are not changed. You can assign the app to a button with Magic Mapper.',
+    standaloneDone: 'Installed. Open Quick Menu from the app list, or assign it in Magic Mapper.', standaloneRemoved: 'Quick Menu was removed.', standaloneRemoveText: 'Remove the standalone menu and its bridge. Remote mappings are not changed.',
     checking: 'Checking…', working: 'One moment…', none: 'Not installed yet', on: 'Installed', version: 'version ', root: 'Homebrew Channel has no root access on this TV. Open Homebrew Channel, check in its settings that "Root status" is ok, and restart the TV.', denied: 'Homebrew Channel did not let this app in. On webOS 26 this happens with versions before 0.8.0, even if "Root status" is ok. Update Homebrew Channel to 0.8.0 or newer, and restart the TV.', failed: 'That did not work',
     full: 'Install with Glasshouse', fullText: 'The quick menu and the full panel, the Glasshouse Home design, black screens with a logo when you change inputs, and no more input banner from LG.', needs: 'Glasshouse is not installed on this TV. Choose the option without it.',
     alone: 'Install without Glasshouse', aloneText: 'The quick menu and the full panel, black screens with a logo when you change inputs, and no more input banner from LG.\n\nGlasshouse is not needed. If you have it, it is not changed.',

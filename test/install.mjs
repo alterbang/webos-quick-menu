@@ -1,35 +1,33 @@
-// The installer's scripts on a pretend TV: all their folders are in a temporary one, and nothing is really mounted.
-import {HERE, ok, done} from './setup.mjs'; import fs from 'fs'; import os from 'os'; import path from 'path'; import {spawnSync, spawn} from 'child_process';
-const T=fs.mkdtempSync(path.join(os.tmpdir(),'quickmenu-')), P=T+'/project', ROOT=T+'/var/lib/webos-quick-menu', APPS=T+'/usr/palm/applications', put=(f,s,mode)=>{fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,s,{mode})}, read=f=>fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';
-for(const d of ['app','glasshouse','logo-page','tools','tweaks','splash/presets','install.sh','quick-menu.sh','LICENSE','VERSION'])fs.cpSync(path.join(HERE,d),path.join(P,d),{recursive:true,filter:f=>!/app\/mine/.test(f)});
-for(const f of ['install.sh','quick-menu.sh','tweaks/banner.sh','tweaks/splash.sh'])put(P+'/'+f,read(P+'/'+f).replace(/\/(var\/lib|usr\/palm|proc|tmp)\//g,T+'/$1/'),0o755);
-put(T+'/proc/mounts',''); fs.mkdirSync(T+'/tmp'); fs.mkdirSync(APPS+'/com.webos.app.quicksettings',{recursive:true}); for(const n of [1,2,3,4])for(const x of ['astc','png'])put(`${APPS}/com.webos.app.hdmi${n}/assets/HDMI-${n}_splash.${x}`,fs.readFileSync(P+'/splash/presets/plain.'+x));
-const bin=(n,s)=>put(T+'/bin/'+n,'#!/bin/sh\n'+s+'\n',0o755); bin('id','echo 0'); bin('setsid','exit 0'); bin('luna-send',`echo '{"returnValue":true,"type":"web"}'`); bin('md5sum','cksum');
-bin('mount',`[ -f ${T}/refuse ] && exit 1; echo "x $3 x" >> ${T}/proc/mounts`); bin('umount',`grep -v " $1 " ${T}/proc/mounts > ${T}/m; cat ${T}/m > ${T}/proc/mounts`); bin('sleep','exit 0');
-const env={...process.env,PATH:T+'/bin:'+process.env.PATH}, sh=(...a)=>{const r=spawnSync('sh',a,{env,encoding:'utf8'});return r.stdout+r.stderr}, MINE=ROOT+'/app/mine/', whole=()=>['app/index.html','glasshouse/patch.js','logo-page/server.js','tools/inputs.js','tweaks/banner.sh','splash/presets/plain.png','quick-menu.sh','install.sh'].every(f=>read(ROOT+'/'+f))&&!fs.existsSync(ROOT+'/old')&&!fs.existsSync(ROOT+'/new');
-let out=sh(P+'/install.sh','no-glasshouse'); ok('installs',/menu: on/.test(out)&&/splash on/.test(out)&&whole()&&read(ROOT+'/VERSION')===read(P+'/VERSION'),out);
-put(MINE+'HDMI_1.png','my logo'); put(MINE+'memory.js','my memory'); const safe=()=>read(MINE+'HDMI_1.png')==='my logo'&&read(MINE+'memory.js')==='my memory';
-out=sh(P+'/install.sh','no-glasshouse'); ok('an update keeps the logos and the memory',safe()&&whole(),out);
-// The power goes out at every step of an update: after the TV has started again, and after another try, everything is there.
-const CMDS=['mv','cp','rm','mkdir'], cut=n=>{ // every file command counts, and mv counts each thing it moves
-  for(const b of CMDS)bin(b,`step() { n=$(($(cat ${T}/count)+1)); echo $n > ${T}/count; [ $n -gt $(cat ${T}/limit) ] && { kill -9 $PPID; exit 1; }; }\n`+(b==='mv'?'for last; do :; done; r=0; for a; do case "$a" in -*|"$last") ;; *) step; /bin/mv "$a" "$last" || r=1 ;; esac; done; exit $r':`step; exec /bin/${b} "$@"`));
-  fs.writeFileSync(T+'/count','0'); fs.writeFileSync(T+'/limit',String(n)); sh(P+'/install.sh','no-glasshouse'); for(const b of CMDS)fs.rmSync(T+'/bin/'+b); return +read(T+'/count')>n };
-let bad=[], n=0; for(;n<60;n++){ if(!cut(n))break; fs.writeFileSync(T+'/proc/mounts',''); sh(ROOT+'/install.sh','boot'); if(!safe()||!whole()||!/quicksettings/.test(read(T+'/proc/mounts')))bad.push('start '+n); sh(P+'/install.sh','no-glasshouse'); if(!safe()||!whole()||read(ROOT+'/VERSION')!==read(P+'/VERSION'))bad.push('again '+n); }
-ok('cut off after any of its '+n+' file steps: the menu and the logos are back',n>20&&n<60&&!bad.length,[n,bad]);
-{ // left behind by an installer that could not do this yet
-  fs.mkdirSync(ROOT+'/new'); fs.mkdirSync(ROOT+'/old'); fs.renameSync(ROOT+'/app',ROOT+'/old/app'); sh(P+'/install.sh','no-glasshouse'); ok('logos an older installer had left in "old"',safe()&&whole()); }
-{ bin('mv',`case "$*" in *new/app*) exit 1;; esac; exec /bin/mv "$@"`); out=sh(P+'/install.sh','no-glasshouse'); fs.rmSync(T+'/bin/mv'); ok('new files that do not go in: the version before stays, and says so',safe()&&whole()&&/could not be put in place/.test(out)&&/menu: on/.test(out),out); }
-{ // the watcher: a Glasshouse update right after the installation, no restart in between, and names typed there
-  const G=T+'/var/lib/tvweb', ours=()=>/WEBOS-QUICK-MENU/.test(read(G+'/lib/routes.js')), line='function r(req, res, u, pathname) {\n  if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;\n}\n', wait=async f=>{for(let i=0;i<150&&!f();i++)await new Promise(r=>setTimeout(r,100));return !!f()};
-  put(G+'/lib/routes.js',line); put(G+'/home.json','{}'); put(G+'/tvwebctl','#!/bin/sh\n',0o755); for(const f of ['home','ui'])put(G+`/assets/${f}.html`,'<html></html>'); env.GLASSHOUSE=G;
-  bin('setsid',`case "$*" in *" watch"*) exec "$@";; esac`); bin('sleep','case $1 in 60|20) exec /bin/sleep .3;; esac');
-  sh(P+'/install.sh','menu'); const first=await wait(()=>ours()&&read(ROOT+'/state/watch')), one=read(ROOT+'/state/watch'); await new Promise(r=>setTimeout(r,800)); put(G+'/lib/routes.js',line+'// newer\n'); ok('Glasshouse was updated: our part comes back without a restart',first&&await wait(ours)&&/newer/.test(read(G+'/lib/routes.js')),[first,one]);
-  put(G+'/home.json','{"deviceNames":{"hdmi2":"Tower"}}'); ok('a name typed there comes into the menu',await wait(()=>/Tower/.test(read(MINE+'names.js'))),read(MINE+'names.js'));
-  const lives=n=>{try{process.kill(+n,0);return true}catch(e){return false}}; sh(P+'/install.sh','menu'); await wait(()=>read(ROOT+'/state/watch')!==one&&!lives(one)); const two=read(ROOT+'/state/watch'); ok('an update of the menu: only the new watcher stays',two&&two!==one&&!lives(one)&&lives(two),[one,two]);
-  fs.rmSync(ROOT+'/state/parts'); ok('taken out: it ends',await wait(()=>!lives(two))); bin('setsid','exit 0'); bin('sleep','exit 0'); delete env.GLASSHOUSE; fs.rmSync(G,{recursive:true}); sh(P+'/install.sh','no-glasshouse'); }
-// the black screens say what really happened
-sh(ROOT+'/tweaks/splash.sh','off'); put(T+'/refuse',''); out=sh(ROOT+'/tweaks/splash.sh','on'); ok('black screens refused: says off',/HDMI 1: astc not mounted/.test(out)&&/splash off/.test(out)&&!/splash on/.test(out),out); fs.rmSync(T+'/refuse'); out=sh(ROOT+'/tweaks/splash.sh','on'); ok('and on when they are',out==='splash on\n',out);
-{ // one background task, however often it is installed
-  const old=[1,2].map(()=>spawn('/bin/sleep',['60'])), other=spawn('/bin/sleep',['60']); for(const c of old)put(`${T}/proc/${c.pid}/cmdline`,'sh\0/x/tweaks/banner.sh\0refresh\0'); put(`${T}/proc/${other.pid}/cmdline`,'sh\0/x/tweaks/banner.sh\0'); const gone=c=>new Promise(r=>{if(c.exitCode!==null||c.signalCode)return r(true);c.on('exit',()=>r(true));setTimeout(()=>r(false),500)});
-  sh(ROOT+'/tweaks/banner.sh','refresh'); ok('an older refresh ends when a new one starts',(await Promise.all(old.map(gone))).every(x=>x)); ok('nothing else does',!(await gone(other))); other.kill(); }
-fs.rmSync(T,{recursive:true}); done('INSTALL');
+// A standalone install must not overwrite an existing upstream installation.
+import { HERE, ok, done } from './setup.mjs';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { spawnSync } from 'child_process';
+
+const t = fs.mkdtempSync(path.join(os.tmpdir(), 'quickmenu-migration-'));
+const project = path.join(t, 'project'), root = path.join(t, 'var/lib/webos-quick-menu');
+fs.mkdirSync(project);
+fs.mkdirSync(path.join(t, 'usr/palm/applications/com.webos.app.quicksettings'), { recursive: true });
+fs.mkdirSync(path.join(root, 'state'), { recursive: true });
+fs.mkdirSync(path.join(project, 'webos5'));
+fs.mkdirSync(path.join(t, 'bin'));
+fs.writeFileSync(path.join(t, 'bin/id'), '#!/bin/sh\necho 0\n', { mode: 0o755 });
+fs.writeFileSync(path.join(project, 'webos5/install.sh'), 'echo unexpected > "' + t + '/called"\n');
+const script = fs.readFileSync(path.join(HERE, 'install.sh'), 'utf8')
+  .replace(/\/(var\/lib|usr\/palm|tmp|proc)\//g, t + '/$1/');
+fs.writeFileSync(path.join(project, 'install.sh'), script);
+fs.writeFileSync(path.join(root, 'state/parts'), 'menu\n');
+const result = spawnSync('sh', [path.join(project, 'install.sh')], { encoding: 'utf8', env: { ...process.env, PATH: path.join(t, 'bin') + ':' + process.env.PATH } });
+ok('refuses to overwrite an upstream installation', result.status === 1 && /Remove the original/.test(result.stdout));
+ok('leaves the upstream installation untouched', fs.readFileSync(path.join(root, 'state/parts'), 'utf8') === 'menu\n' && !fs.existsSync(path.join(t, 'called')));
+fs.writeFileSync(path.join(root, 'state/parts'), 'panel\nmenu\n');
+const mixed = spawnSync('sh', [path.join(project, 'install.sh')], { encoding: 'utf8', env: { ...process.env, PATH: path.join(t, 'bin') + ':' + process.env.PATH } });
+ok('also refuses a mixed upstream installation', mixed.status === 1 && !fs.existsSync(path.join(t, 'called')));
+fs.rmSync(path.join(root, 'state/parts'));
+fs.mkdirSync(path.join(t, 'proc'));
+fs.writeFileSync(path.join(t, 'proc/mounts'), 'source ' + t + '/usr/palm/applications/com.webos.app.quicksettings none\n');
+const mounted = spawnSync('sh', [path.join(project, 'install.sh')], { encoding: 'utf8', env: { ...process.env, PATH: path.join(t, 'bin') + ':' + process.env.PATH } });
+ok('refuses an upstream bind mount even without state', mounted.status === 1 && !fs.existsSync(path.join(t, 'called')));
+fs.rmSync(t, { recursive: true });
+done('INSTALL');

@@ -1,15 +1,11 @@
 #!/bin/sh
-# webOS Quick Menu on TVs before webOS 26. ../install.sh comes here by itself on such a TV.
-# LG's menu is not an app here, so there is nothing to lay the menu over. Instead the menu is installed as an app of its own,
-# a loopback bridge (see bridge.js) is started at every boot because LG refuses its settings to apps that are not part of the
-# system, and the Settings button of the remote opens the app.
+# Installs Quick Menu as a separate app. A loopback bridge (see bridge.js) starts at boot
+# because LG refuses its settings to apps that are not part of the system.
 # usage: sh install.sh [on | off | remove | status]   (page and report are in ../install.sh)
 exec </dev/null   # luna-send says nothing when its input is a closed pipe, as with "ssh tv sh install.sh"
 ID=io.github.lucianogert.quickmenu.panel   # not the installer app's id: that one stays installed next to it
 APPS=/media/developer/apps/usr/palm/applications
 DATA=/var/lib/webos-quick-menu; HOOK=/var/lib/webosbrew/init.d/50-quick-menu
-KEYS=/home/root/.config/lginputhook/keybinds.json
-KEY=139   # the Settings button, as lginputhook names it
 HERE=$(cd "$(dirname "$0")" && pwd); MINE=$APPS/$ID/mine
 luna() { luna-send -w 25000 -n 1 "luna://$1" "$2" 2>&1; }
 # Packs ../app as an IPK, as ares-package does: an ar of debian-binary, control.tar.gz and data.tar.gz.
@@ -28,8 +24,6 @@ keep() { [ -d $MINE ] || return 0; rm -rf $DATA/mine.new; mkdir -p $DATA && cp -
 # The TV answers before the app is really gone, and what is half gone must not be copied or installed over.
 take_off() { luna com.webos.appInstallService/dev/remove "{\"id\":\"$1\"}" >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do [ -d $APPS/$1 ] || break; sleep 1; done; sleep 1; }
 stop_bridge() { [ -e /tmp/qm-bridge.pid ] && kill "$(cat /tmp/qm-bridge.pid)" 2>/dev/null; rm -f /tmp/qm-bridge.pid; }
-# What the Settings button of the remote opens, or nothing. Other buttons stay as they are.
-button() { node -e 'var f=process.argv[1],k=JSON.parse(require("fs").readFileSync(f,"utf8"));if(process.argv[3])k[process.argv[2]]={action:"launch",id:process.argv[3]};else delete k[process.argv[2]];require("fs").writeFileSync(f,JSON.stringify(k))' $KEYS $KEY $1; }
 # SAM keeps the manifest of the first installation, so an update is a removal and an installation.
 install_app() {
   IPK=$(pack) || { echo "could not pack the app"; return 1; }
@@ -73,10 +67,9 @@ printf 'window.QM_BRIDGE={port:1843,token:"%s"};\nif (window.MENU_CONFIG) MENU_C
 HOOKEOF
     chmod 755 $HOOK
     stop_bridge; sleep 1; sh $HOOK   # an update brings its own bridge
-    mkdir -p "$(dirname $KEYS)"; [ -s $KEYS ] || echo '{}' > $KEYS; button $ID
     echo panel > $DATA/state/parts
     echo "Your logos: sh $DATA/install.sh page"
-    [ -d $APPS/org.webosbrew.inputhook ] || echo "The Settings button needs LG Input Hook: install it from Homebrew Channel, and open it once"
+    echo "Open Quick Menu from the app list, or map it with Magic Mapper."
     echo "on" ;;
   status)
     [ -f $DATA/state/parts ] || { echo "not installed"; exit 0; }
@@ -84,7 +77,7 @@ HOOKEOF
     echo "menu: $([ -d $APPS/$ID ] && echo on || echo off), bridge $(kill -0 "$(cat /tmp/qm-bridge.pid 2>/dev/null)" 2>/dev/null && echo on || echo off)" ;;
   off|remove)
     sh "$HERE/../install.sh" page off; keep
-    button 2>/dev/null; stop_bridge; rm -f $HOOK $DATA/state/parts
+    stop_bridge; rm -f $HOOK $DATA/state/parts
     take_off $ID
     echo "Removed. $DATA is no longer used, it still has your logos."
     echo "off" ;;
