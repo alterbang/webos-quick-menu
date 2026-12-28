@@ -1,6 +1,7 @@
 TEXTS.en = {
   names: {
     startView: 'Opening screen',
+    openingAnimation: 'Opening animation',
     picture: 'Picture', tone: 'Tone and color', motion: 'Motion and noise', gaming: 'Gaming', sound: 'Sound', tv: 'TV', menu: 'This menu',
     calibration: 'Calibration', network: 'Network', info: 'Info', openLg: 'Open LG settings', shrink: 'Shrink while adjusting', tvInfo: 'TV info in the quick menu', rooted: 'Rooted', notRooted: 'Not rooted',
     whiteBalanceColorTemperature: 'White point', whiteBalanceMethod: 'White balance', wbPoint: 'Level', wbRed: 'Red', wbGreen: 'Green', wbBlue: 'Blue', wbLuminance: 'Luminance',
@@ -32,6 +33,7 @@ TEXTS.en = {
   },
   help: {
     startView: 'Choose what opens when you launch the menu.',
+    openingAnimation: 'Reduced fades in for 50 ms without sliding. None shows the menu without animation.',
     pictureMode: 'The starting point for everything below.', brightness: 'Too high turns black grey; too low hides shadow detail.',
     colorTemperature: 'Negative is warmer, positive is cooler.',
     hdrDynamicToneMapping: 'HGIG leaves it to a calibrated console. On adjusts each scene.', energySaving: 'Dims the screen to save power.',
@@ -68,6 +70,7 @@ TEXTS.en = {
   // Where a value means something else for one setting
   by: {
     startView: { quick: 'Quick menu', full: 'Settings' },
+    openingAnimation: { original: 'Original', reduced: 'Reduced', none: 'None' },
     pictureMode: {
       personalized: 'Personalized', vivid: 'Vivid', standard: 'Standard', normal: 'Standard', eco: 'Eco', cinema: 'Cinema', cinemaBright: 'Cinema Home', cinemaHome: 'Cinema Home',
       sports: 'Sports', game: 'Game Optimizer', photo: 'Photo', filmMaker: 'Filmmaker', creator: 'Creator', expert1: 'ISF Bright', expert2: 'ISF Dark'

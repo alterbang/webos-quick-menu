@@ -27,6 +27,11 @@ svg{flex:none;display:block}
 .at-right #stage{left:auto;right:24px;transform:translate3d(736px,0,0)}
 .at-right .open #stage{transform:translate3d(0,0,0);animation-name:in-right}
 @keyframes in-right{from{transform:translate3d(48px,0,0);opacity:.01}}
+.open.opening-reduced #stage{animation:fade-in .05s linear}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.open.opening-reduced #scrim{transition-duration:.05s}
+.open.opening-none #stage{animation:none}
+.open.opening-none #scrim{transition:none}
 .at-right .panel{left:auto;right:0}
 .at-right .away{transform:translate3d(1500px,0,0)}
 #quick{width:472px;padding:23px}

@@ -24,6 +24,40 @@ const open=p=>p.evaluate(()=>Menu.isOpen());
   ok('settings opens on a relaunch',await full());
   await p.close();
 }
+{
+  const p=await tv(b); await p.addInitScript(()=>{localStorage.quickMenu=JSON.stringify({language:'it',side:'right'})}); await load(p,500);
+  const stage=p.locator('#stage'), style=()=>stage.evaluate(e=>{const s=getComputedStyle(e);return [s.animationName,s.animationDuration]});
+  ok('original animation is the default, including on the right',String(await style())==='in-right,0.12s',await style());
+  await p.evaluate(()=>document.querySelector('.gear').press());
+  await p.evaluate(()=>[...document.querySelectorAll('.tab')].find(t=>PAGES[t.index].id==='menu').press());
+  const row=p.locator('#full .row').filter({hasText:'Animazione apertura'});
+  const choose=async name=>{await row.click(); await p.locator('.option').getByText(name,{exact:true}).click()};
+  const reopen=async()=>{await p.evaluate(()=>Menu.close());await p.waitForTimeout(300);return p.evaluate(()=>new Promise(resolve=>{
+    const observer=new MutationObserver(()=>{
+      if(!document.body.classList.contains('open'))return;
+      observer.disconnect();
+      const e=document.querySelector('#stage'), s=getComputedStyle(e);
+      resolve({name:s.animationName,duration:s.animationDuration,position:s.transform,frames:e.getAnimations()[0]?.effect.getKeyframes()});
+    });
+    observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+    Menu.open();
+  }))};
+  await choose('Ridotta'); const fade=await reopen();
+  ok('reduced mode is a 50 ms fade with no movement',fade.name==='fade-in'&&fade.duration==='0.05s'&&
+    fade.position==='matrix(1, 0, 0, 1, 0, 0)'&&fade.frames?.every(f=>!('transform' in f))&&String(fade.frames.map(f=>f.opacity))==='0,1',fade);
+  await p.evaluate(()=>document.querySelector('.gear').press());
+  await p.evaluate(()=>[...document.querySelectorAll('.tab')].find(t=>PAGES[t.index].id==='menu').press());
+  await choose('Nessuna');
+  await p.evaluate(()=>{window.didSettle=false;Themes.settled=()=>{window.didSettle=true}});
+  await reopen();
+  ok('none opens without animating or waiting for the animation timeout',String(await style())==='none,0s'&&
+    !!await p.waitForFunction(()=>window.didSettle,null,{timeout:450}).catch(()=>null));
+  const saved=(await files(p)).pop();
+  ok('animation choice survives a restart',!!saved&&/"openingAnimation":"none"/.test(saved));
+  await restart(p,saved,400);
+  ok('restarted menu uses the saved animation',String(await style())==='none,0s');
+  await p.close();
+}
 { // no cascade: complete from its first frame on an input seen before, whatever the other one shows; and a new one comes in one go, however slow the TV is
   const p=await tv(b); await p.addInitScript(()=>{localStorage.quickMenu=JSON.stringify({language:'en'});let f;Object.defineProperty(window,'demoCall',{get:()=>f,set:v=>{f=(u,q)=>new Promise(r=>setTimeout(r,window.lag||0)).then(()=>v(u,q))}})}); await load(p,700);
   const to=(fg,mode,range,vrr,lag,ms)=>p.evaluate(async([fg,mode,range,vrr,lag,ms])=>{Menu.close();await new Promise(r=>setTimeout(r,300));DEMO.fg='com.webos.app.hdmi'+fg;DEMO.settings.picture.pictureMode.v=mode;DEMO.range=range;DEMO.vrr=vrr;DEMO.every=50;window.lag=lag;DEMO.told.forEach(f=>f());Menu.open();

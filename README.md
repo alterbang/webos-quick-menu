@@ -19,6 +19,8 @@ Open **Quick Menu** from the app list, or select `io.github.lucianogert.quickmen
 
 In **This menu > Opening screen**, choose whether launches open the quick menu or the full settings panel. The default is the quick menu.
 
+In **This menu > Opening animation**, select **Original** (120 ms slide and fade, the default), **Reduced** (50 ms fade only), or **None** (no animation once the menu is ready).
+
 If the original Quick Menu is already installed, remove it with its own uninstaller before installing this fork. Existing remote mappings are not removed automatically.
 
 ## Update or remove

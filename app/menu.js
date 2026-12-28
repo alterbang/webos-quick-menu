@@ -122,7 +122,7 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', startView: 'quick', shrink: 'off', tvInfo: 'off', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', startView: 'quick', openingAnimation: 'original', shrink: 'off', tvInfo: 'off', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
   var first = Object.assign({}, own);
   Object.assign(own, TV.recollect('quickMenu'));
   /* The look. lookMode: 'same' is one for everything, 'match' the same in the color of the device that is on, and with 'each' any
@@ -180,7 +180,7 @@
   function kept() { return Object.assign({}, own, own.all, { lookFor: 'all' }); }
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto'].concat(Object.keys(Languages.names))), startView: choice(['quick', 'full']), shrink: choice(['on', 'off']), tvInfo: choice(['on', 'off']),
-    theme: choice(Themes.list.map(function (t) { return t.id; })), themeStyle: choice([]), themeColor: choice([]), transparency: { visible: true, active: true, min: 0, max: 100 }, blur: { active: true, min: 0, max: 100 }, bend: { active: true, min: 0, max: 100 }, side: choice(['left', 'right']), attached: choice(['on', 'off']) };
+    openingAnimation: choice(['original', 'reduced', 'none']), theme: choice(Themes.list.map(function (t) { return t.id; })), themeStyle: choice([]), themeColor: choice([]), transparency: { visible: true, active: true, min: 0, max: 100 }, blur: { active: true, min: 0, max: 100 }, bend: { active: true, min: 0, max: 100 }, side: choice(['left', 'right']), attached: choice(['on', 'off']) };
   Themes.below = function () { return { video: /hdmi/.test(ctx.app), hdr: !!live.video && rangeName((live.video.videoInfo || {}).hdrType) !== 'SDR' }; };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style, is = Themes.apply(own, tone()), ink = is.ink || [[236, 231, 223], [168, 164, 158], [119, 115, 109]];
@@ -1259,8 +1259,11 @@
     }
     function appear() {
       if (!still(mine)) return;
+      var animation = own.openingAnimation;
+      document.body.classList.toggle('opening-reduced', animation === 'reduced');
+      document.body.classList.toggle('opening-none', animation === 'none');
       document.body.classList.add('open');
-      settled(function () {
+      settled(animation !== 'none', function () {
         if (still(mine)) Themes.settled();
         if (direct && still(mine)) readFull();
         refresh(mine).then(function () { if (still(mine) && mode === 'quick' && !list && !moved) setFocus(start()); });
@@ -1269,12 +1272,14 @@
   }
   // When the panel has really arrived. The clock alone does not tell: after a while in the background the TV needs
   // longer for the first picture, and anything asked of it in the meantime would make that wait longer still.
-  function settled(then) {
+  function settled(animated, then) {
+    function afterPaint() { requestAnimationFrame(function () { requestAnimationFrame(then); }); }
+    if (!animated) return afterPaint();
     var stage = $('#stage'), done = false, t = setTimeout(end, 600);
     function end(e) {
       if (done || (e && e.target !== stage)) return;
       done = true; clearTimeout(t); stage.removeEventListener('animationend', end);
-      requestAnimationFrame(function () { requestAnimationFrame(then); });
+      afterPaint();
     }
     stage.addEventListener('animationend', end);
   }
