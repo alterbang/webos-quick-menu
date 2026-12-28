@@ -1,5 +1,6 @@
 TEXTS.it = {
   names: {
+    startView: 'Schermata iniziale',
     picture: 'Immagine', tone: 'Toni e colori', motion: 'Movimento e rumore', gaming: 'Giochi', sound: 'Audio', tv: 'TV', menu: 'Questo menu',
     calibration: 'Calibrazione', network: 'Rete', info: 'Informazioni', openLg: 'Apri le impostazioni LG', shrink: 'Riduci mentre regoli', tvInfo: 'Info TV nel menu rapido', rooted: 'Con root', notRooted: 'Senza root',
     whiteBalanceColorTemperature: 'Punto di bianco', whiteBalanceMethod: 'Bilanciamento bianco', wbPoint: 'Livello', wbRed: 'Rosso', wbGreen: 'Verde', wbBlue: 'Blu', wbLuminance: 'Luminanza',
@@ -27,6 +28,7 @@ TEXTS.it = {
     darkAreas: 'Zone scure', light: 'Luminosità', delay: 'Ritardo input', fpsShown: 'Contatore FPS', tones: 'Tone mapping', lowLatency: 'Bassa latenza'
   },
   help: {
+    startView: 'Scegli cosa aprire quando avvii il menu.',
     pictureMode: 'Il punto di partenza per tutto il resto.', brightness: 'Troppo alto: nero grigio. Troppo basso: dettagli persi.', colorTemperature: 'Negativo è più caldo, positivo è più freddo.',
     hdrDynamicToneMapping: 'HGIG: decide la console. On: si adatta a ogni scena.', energySaving: 'Scurisce lo schermo per consumare meno.', filmMakerMode: 'Si attiva da sola quando il film lo richiede.',
     peakBrightness: 'Rende i piccoli punti di luce più brillanti del resto.', dynamicContrast: 'Cambia il contrasto scena per scena.', gamma: 'Valori più alti scuriscono i mezzitoni.', colorGamut: 'Auto segue ciò che invia il dispositivo.',
@@ -55,6 +57,7 @@ TEXTS.it = {
     tv_speaker: 'Altoparlanti TV', external_optical: 'Ottica', headphone: 'Cuffie', tv_speaker_headphone: 'TV + cuffie'
   },
   by: {
+    startView: { quick: 'Menu rapido', full: 'Impostazioni' },
     pictureMode: { personalized: 'Personalizzata', vivid: 'Vivido', cinemaBright: 'Cinema Home', sports: 'Sport', game: 'Ottimizza giochi', photo: 'Foto', expert1: 'ISF Chiaro', expert2: 'ISF Scuro' },
     soundMode: { personalized: 'Personalizzato', sports: 'Sport', music: 'Musica', game: 'Ottimizza giochi', custom: 'Personale', customEq: 'EQ personale' },
     truMotionMode: { cinemaClear: 'Cinema', natural: 'Naturale', smooth: 'Fluido', clear: 'Nitido' }, volumeControl: { low: 'Piccolo', high: 'Grande' }, peakBrightness: { low: 'Bassa', medium: 'Media', high: 'Alta' },

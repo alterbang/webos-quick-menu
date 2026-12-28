@@ -17,6 +17,8 @@ sh install.sh
 
 Open **Quick Menu** from the app list, or select `io.github.lucianogert.quickmenu.panel` in Magic Mapper. The app uses a local root bridge to access TV settings; the bridge starts automatically with the TV. No Magic Mapper or LG Input Hook mappings are changed.
 
+In **This menu > Opening screen**, choose whether launches open the quick menu or the full settings panel. The default is the quick menu.
+
 If the original Quick Menu is already installed, remove it with its own uninstaller before installing this fork. Existing remote mappings are not removed automatically.
 
 ## Update or remove

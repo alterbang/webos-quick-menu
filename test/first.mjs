@@ -1,7 +1,29 @@
 // The menu always comes up complete: one picture on an input it knows, all options together on a new one.
-import {ok, browser, tv, load, done} from './setup.mjs';
+import {ok, browser, tv, load, files, restart, done} from './setup.mjs';
 const b=await browser();
 const open=p=>p.evaluate(()=>Menu.isOpen());
+{
+  const p=await tv(b); await p.addInitScript(()=>{localStorage.quickMenu=JSON.stringify({language:'en'})}); await load(p,700);
+  const full=()=>p.evaluate(()=>!document.querySelector('#full').hidden&&!document.querySelector('#full').classList.contains('away'));
+  ok('opens the quick menu by default',!await full());
+  await p.evaluate(()=>document.querySelector('.gear').press()); await p.waitForTimeout(300);
+  for(let i=0;i<8;i++){await p.keyboard.press('ArrowDown'); await p.waitForTimeout(50)}
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300);
+  ok('opening screen is available in menu settings',await p.evaluate(()=>document.querySelector('.focus').row?.spec.k==='startView'));
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(700);
+  ok('the setting is saved',await p.evaluate(()=>JSON.parse(localStorage.quickMenu).startView==='full'));
+  await p.evaluate(()=>Menu.close()); await p.waitForTimeout(400); await p.evaluate(()=>Menu.open()); await p.waitForTimeout(700);
+  ok('opens settings after choosing it',await full());
+  await p.evaluate(()=>Menu.close()); await p.waitForTimeout(400); await p.evaluate(()=>Menu.open('quick')); await p.waitForTimeout(700);
+  ok('an explicit quick view overrides the preference',!await full());
+  await p.evaluate(()=>Menu.close()); await p.waitForTimeout(700);
+  const saved=(await files(p)).pop(); ok('the preference is written to persistent memory',!!saved&&/\"startView\":\"full\"/.test(saved));
+  await restart(p,saved,700); ok('settings opens after a restart',await full());
+  await p.evaluate(()=>Menu.close()); await p.waitForTimeout(400);
+  await p.evaluate(()=>document.dispatchEvent(new CustomEvent('webOSRelaunch',{detail:{}}))); await p.waitForTimeout(700);
+  ok('settings opens on a relaunch',await full());
+  await p.close();
+}
 { // no cascade: complete from its first frame on an input seen before, whatever the other one shows; and a new one comes in one go, however slow the TV is
   const p=await tv(b); await p.addInitScript(()=>{localStorage.quickMenu=JSON.stringify({language:'en'});let f;Object.defineProperty(window,'demoCall',{get:()=>f,set:v=>{f=(u,q)=>new Promise(r=>setTimeout(r,window.lag||0)).then(()=>v(u,q))}})}); await load(p,700);
   const to=(fg,mode,range,vrr,lag,ms)=>p.evaluate(async([fg,mode,range,vrr,lag,ms])=>{Menu.close();await new Promise(r=>setTimeout(r,300));DEMO.fg='com.webos.app.hdmi'+fg;DEMO.settings.picture.pictureMode.v=mode;DEMO.range=range;DEMO.vrr=vrr;DEMO.every=50;window.lag=lag;DEMO.told.forEach(f=>f());Menu.open();
