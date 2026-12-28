@@ -1188,7 +1188,12 @@
     drawInputs(); updateAll();
     if (blind && document.body.classList.contains('open')) learn(session);
   }
-  function here(x) { return String(x.dimension.input).split('_')[0] === String(ctx.app).split('.').pop(); }
+  function here(x) {
+    var input = String(x.dimension.input).split('_')[0], app = ctx.app.split('.').pop();
+    if (input === app) return true;
+    if (ctx.app === 'com.webos.app.livetv') return input === 'dtv';
+    return !!ctx.app && input === 'default' && !/^hdmi[1-4]$/.test(app);
+  }
   function setRange(r) { ctx.range = r; ctx.signal = Labels.signal(r.replace(/ALLM$/, '')); }
   function takeMode(x) {
     setMode(x.mode); ctx.input = x.dimension.input || ctx.input; setRange(x.dimension.dynamicRange || '');

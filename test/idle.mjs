@@ -59,6 +59,24 @@ const F=p=>p.evaluate(()=>{const f=document.querySelector('.focus');return f.cla
   await p.evaluate(()=>Menu.close()); await p.waitForTimeout(300); await say(1,'expert1','sdr','off'); await p.evaluate(()=>Menu.open()); await p.waitForTimeout(500); await say(1,'eco','sdr','off');
   const val=()=>p.evaluate(()=>[DEMO.settings.picture.backlight.v,document.querySelector('.focus').textContent].join('|')); for(let i=0;i<8&&!/OLED brightness/.test(await val());i++)await p.keyboard.press('ArrowDown'); const v3=await val(); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(500); ok('nothing is changed while the TV is undecided',(await val()).split('|')[0]===v3.split('|')[0],[v3,await val()]);
   await say(1,'expert1','sdr','off'); await p.waitForTimeout(3000); ok('it is as soon as it has decided',(await val()).split('|')[0]!==v3.split('|')[0],[v3,await val()]); await p.close(); }
+{ // webOS reports streaming apps under the default picture input, not under their app ID
+  const p=await tv(b); await p.addInitScript(()=>{
+    let listen;
+    Object.defineProperty(window,'demoListen',{get:()=>listen,set:fn=>{listen=(uri,params,each)=>fn(uri,params,r=>{
+      if(r.settings&&DEMO.fg==='youtube.leanback.v4') r.dimension.input='default';
+      each(r);
+    })}});
+    let demo;
+    Object.defineProperty(window,'DEMO',{get:()=>demo,set:v=>{demo=v;v.fg='youtube.leanback.v4';v.settings.picture.pictureMode.v='expert2'}});
+  });
+  await load(p,700);
+  const mode=()=>p.evaluate(()=>[...document.querySelectorAll('#main .row')].find(e=>e.row.spec.k==='pictureMode').row.value());
+  ok('starts on the streaming app picture mode',await mode()==='expert2',await mode());
+  await p.evaluate(()=>{DEMO.settings.picture.pictureMode.v='cinema';DEMO.told.forEach(f=>f())});
+  await p.waitForTimeout(2500);
+  ok('updates picture mode on a streaming app without reopening',await mode()==='cinema',await mode());
+  await p.close();
+}
 { // from the home screen: straight to the full panel, and Back goes back there
   const p=await tv(b); await load(p,500); await p.evaluate(()=>Menu.close()); await p.waitForTimeout(300);
   const st=()=>p.evaluate(()=>[Menu.isOpen(),!document.querySelector('#full').hidden&&!document.querySelector('#full').classList.contains('away'),document.querySelector('#quick').classList.contains('away')].join()), ask=d=>p.evaluate(d=>document.dispatchEvent(new CustomEvent('webOSRelaunch',{detail:d})),d);
