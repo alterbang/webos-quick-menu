@@ -77,6 +77,29 @@ const F=p=>p.evaluate(()=>{const f=document.querySelector('.focus');return f.cla
   ok('updates picture mode on a streaming app without reopening',await mode()==='cinema',await mode());
   await p.close();
 }
+{ // The standalone overlay must not display a remembered picture mode before confirming the active HDMI context.
+  const p=await tv(b); await load(p,700);
+  const mode=()=>p.evaluate(()=>{
+    const e=[...document.querySelectorAll('#main .row')].find(e=>e.row.spec.k==='pictureMode');
+    return e.hidden?null:e.row.value();
+  });
+  ok('starts with the known HDMI picture mode',await mode()==='expert1',await mode());
+  await p.evaluate(()=>Menu.close()); await p.waitForTimeout(300);
+  await p.evaluate(()=>{
+    MENU_CONFIG.residency='close';
+    const get=TV.get;
+    TV.get=(c,k,a)=>c==='picture'&&k.includes('pictureMode')?new Promise(resolve=>{
+      setTimeout(()=>get(c,k,a).then(resolve),900);
+    }):get(c,k,a);
+    DEMO.settings.picture.pictureMode.v='cinema';
+    Menu.open();
+  });
+  await p.waitForSelector('body.open');
+  ok('does not show a stale HDMI picture mode',await mode()===null,await mode());
+  await p.waitForFunction(()=>[...document.querySelectorAll('#main .row')].some(e=>e.row.spec.k==='pictureMode'&&!e.hidden&&e.row.value()==='cinema'));
+  ok('shows the confirmed HDMI picture mode',await mode()==='cinema',await mode());
+  await p.close();
+}
 { // from the home screen: straight to the full panel, and Back goes back there
   const p=await tv(b); await load(p,500); await p.evaluate(()=>Menu.close()); await p.waitForTimeout(300);
   const st=()=>p.evaluate(()=>[Menu.isOpen(),!document.querySelector('#full').hidden&&!document.querySelector('#full').classList.contains('away'),document.querySelector('#quick').classList.contains('away')].join()), ask=d=>p.evaluate(d=>document.dispatchEvent(new CustomEvent('webOSRelaunch',{detail:d})),d);

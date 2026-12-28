@@ -55,7 +55,7 @@
   var local = { menu: function (k) { chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
-  var known = {}, session = 0;
+  var known = {}, session = 0, pictureCurrent = false;
   function still(mine) { return mine === session && opened; }
   function whenKnown(row, action) {
     var s = row.spec, mine = session, keys = s.k && !local[s.c] ? s.needs || [s.k] : [];
@@ -281,6 +281,7 @@
       if (d && d.max === undefined && !d.values.length && spec.k === 'wbPoint')
         d.values = ((vals.picture || {})[/10pt$/.test(real().k) ? 'whiteBalanceRed10pt' : 'whiteBalanceRed'] || []).map(function (x, i) { return String(i); });
       var v = row.value(), show = !!d && v !== undefined && (d.visible || spec.k === 'wbPoint') && (!spec.when || spec.when(ctx));
+      if (spec.k === 'pictureMode' && cfg.residency === 'close' && !pictureCurrent) show = false;
       row.el.hidden = !show;
       if (!show) return;
       row.el.classList.toggle('off', !d.active);
@@ -854,7 +855,7 @@
 
   /* ---- reading the TV: on opening and after a change, nothing runs while hidden ---- */
   function read(rows) {
-    var groups = {}, mine = session;
+    var groups = {}, mine = session, source = ctx.app;
     rows.forEach(function (r) {
       var s = r.spec;
       if (!s.k || local[s.c] || guarded(s.c)) return;   // read once it is certain: see decided
@@ -866,8 +867,12 @@
       var g = groups[id];
       if (id.slice(-1) === '@' && !g.app) return;
       return Promise.all([TV.get(g.c, g.keys, g.app), TV.describe(g.c, g.keys, g.app)]).then(function (r) {
-        if (guarded(g.c)) return;   // the input changed in the meantime
+        if (byMode(g.c) && (mine !== session || source !== ctx.app || guarded(g.c))) return;
         var v = r[0].values, dim = r[0].dimension;
+        if (g.c === 'picture' && !g.app && v.pictureMode) {
+          if (cfg.residency === 'close' && !here({ dimension: dim })) return;
+          pictureCurrent = true;
+        }
         Object.keys(v).forEach(function (k) { if (TV.busy(g.c, k === 'sleepEnds' ? 'sleepTimer' : k)) delete v[k]; });
         put(vals, g.c, v); put(desc, g.c, r[1]);
         if (g.c === 'time') drawSleep();
@@ -1165,7 +1170,7 @@
     });
     // A timer that ran then says nothing about now
     if (v.time && vals.time.sleepEnds !== undefined) v.time.sleepTimer = 'off';
-    if (ctx.app && !unsure && !blind) seen.by[seen.last[ctx.app] = slot(ctx.app)] = { vals: v, desc: d, ctx: Object.assign({}, ctx), video: live.video, vrr: live.vrr, audio: live.audio, fps: live.fps };
+    if (ctx.app && !unsure && !blind && (cfg.residency !== 'close' || pictureCurrent)) seen.by[seen.last[ctx.app] = slot(ctx.app)] = { vals: v, desc: d, ctx: Object.assign({}, ctx), video: live.video, vrr: live.vrr, audio: live.audio, fps: live.fps };
     // Only under what the TV said last: closed again at once, the number shown may already be that of the next film
     var lit = lightKey(ctx.pictureMode, ctx.range);
     if (ctx.app && !unsure && !blind && lit === (litBy || lit) && vals.picture && vals.picture.backlight !== undefined) seen.light[lit] = vals.picture.backlight;
@@ -1181,6 +1186,7 @@
   var blind = true;
   function goTo(app) {
     var moved = !!ctx.app;   // the very first answer is not a change: there is nothing to hold on to
+    pictureCurrent = false;
     recall(app);
     if (blind) { ctx = { app: app, input: '', signal: '', pictureMode: '', range: '' }; live.video = null; live.vrr = 'off'; live.audio = ''; live.fps = 0; }
     if (moved) { cameAt = Date.now(); doubt(true); }
@@ -1192,7 +1198,7 @@
     var input = String(x.dimension.input).split('_')[0], app = ctx.app.split('.').pop();
     if (input === app) return true;
     if (ctx.app === 'com.webos.app.livetv') return input === 'dtv';
-    return !!ctx.app && input === 'default' && !/^hdmi[1-4]$/.test(app);
+    return !!ctx.app && input === 'default' && !/^hdmi\d+$/.test(app);
   }
   function setRange(r) { ctx.range = r; ctx.signal = Labels.signal(r.replace(/ALLM$/, '')); }
   function takeMode(x) {
@@ -1242,6 +1248,7 @@
     clearTimeout(closing);
     if (leaving) { TV.hide(); leaving(); arrive(); }   // reopened before the slide ended: the chosen input still has to come up
     opened = true; moved = ready = false; letGo();
+    if (cfg.residency === 'close') { pictureCurrent = false; updateAll(); }
     // What the TV decided while the menu was hidden is there from the first picture.
     if (unsure && calm()) { var was = ctx.pictureMode; trust(); if (was !== ctx.pictureMode) updateAll(); }
     else if (unsure) { clearTimeout(calmTimer); calmTimer = setTimeout(decided, 100); }
